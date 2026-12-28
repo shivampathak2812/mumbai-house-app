@@ -8,7 +8,7 @@ from src.places import nearby as nb
 from src.pricing import feedback as fb
 from src.pricing import live
 from src.ui import scene
-from src.ui.common import match_word, rate_note, rupees, show
+from src.ui.common import bar_room, match_word, rate_note, rupees, show
 from src.ui.data import area_summary
 
 
@@ -62,7 +62,7 @@ def render(d):
             if len(x):
                 fig.add_bar(y=x["name"], x=x["rate"], orientation="h", name=word, marker=dict(color=color, cornerradius=3), text=x["rate"].map("₹{:,.0f}".format),
                             textposition="outside", cliponaxis=False, hovertemplate="%{y}<br>₹%{x:,.0f} per sq ft<extra>" + word + "</extra>")
-        fig.update_xaxes(visible=False, range=[0, part["rate"].max() * 1.16])
+        fig.update_xaxes(visible=False, range=[0, part["rate"].max() * bar_room()])
         fig.update_yaxes(categoryorder="array", categoryarray=list(part["name"].unique()))
         fig.update_layout(bargap=0.4, barmode="group" if part["name"].duplicated().any() else "overlay")
         with st.container(height=560 if len(part) > 15 else "content", border=False):

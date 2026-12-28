@@ -9,6 +9,16 @@ from src.ui import scene
 STATUS_COLOR = {g.OPEN: "green", g.PART: "green", g.BUILDING: "orange", g.PLANNED: "gray"}
 
 
+def on_phone():
+    """True when the page is open on a phone. Charts and wide tables are drawn differently there."""
+    return "Mobi" in (st.context.headers.get("User-Agent") or "")
+
+
+def bar_room():
+    """How far a bar chart's axis runs past its longest bar, so that the number beside it fits."""
+    return 1.55 if on_phone() else 1.18
+
+
 def plain(text):
     """Stop headline text from being read as formatting."""
     for mark in "\\`*_[]<>$~|#:":
@@ -97,4 +107,8 @@ def show(fig, height, x="", y="", legend=False, key=None):
     axis = dict(gridcolor=look["grid"], zeroline=False, tickfont_color=look["quiet"], title_font_color=look["quiet"], automargin=True)
     fig.update_xaxes(title=x, **axis)
     fig.update_yaxes(title=y, **axis)
+    if on_phone():                        # a finger on the chart scrolls the page
+        fig.update_layout(dragmode=False, font_size=12, margin=dict(l=0, r=8, t=20, b=6))
+        fig.update_xaxes(fixedrange=True)
+        fig.update_yaxes(fixedrange=True)
     st.plotly_chart(fig, width="stretch", theme=None, key=key, config={"displayModeBar": False})

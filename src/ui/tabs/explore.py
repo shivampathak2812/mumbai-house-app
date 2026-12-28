@@ -7,7 +7,7 @@ from src.places import areas as ar
 from src.places import guide as g
 from src.places import projects as pj
 from src.ui import scene
-from src.ui.common import amount, rupees, show
+from src.ui.common import amount, bar_room, on_phone, rupees, show
 
 
 def render(d):
@@ -52,7 +52,7 @@ def render(d):
             plain_color, marked = (MAIN, ACCENT) if look == "Residential" else (ACCENT, MAIN)
             fig = go.Figure(go.Bar(y=top.index, x=top[column], orientation="h", marker=dict(color=[marked if x == one else plain_color for x in top.index], cornerradius=3), text=top[column].map(amount),
                                    textposition="outside", cliponaxis=False, hovertemplate="%{y}<br>₹%{x:,.0f} " + unit + "<extra></extra>"))
-            fig.update_xaxes(visible=False, range=[0, top[column].max() * 1.18])
+            fig.update_xaxes(visible=False, range=[0, top[column].max() * bar_room()])
             fig.update_layout(bargap=0.35)
             with st.container(height=540 if len(top) > 16 else "content", border=False):
                 show(fig, 90 + 29 * len(top), key="regions")
@@ -61,6 +61,7 @@ def render(d):
             st.markdown("**Compare areas side by side**")
             close = known_areas[known_areas.index != one]
             start = [one, *(close[column] - known_areas[column][one]).abs().nsmallest(2).index] if one else [x for x in ["Matunga", "Mahim", "Colaba"] if x in known_areas.index] or list(known_areas.nlargest(3, column).index)
+            start = start[:2] if on_phone() else start
             picked = st.multiselect("Compare areas", sorted(all_areas.index[all_areas[column].notna()]), default=start, max_selections=4, label_visibility="collapsed", key=f"side_by_side_{side}_{look}")
             if picked:
                 usual = now[now["bhk"].isin([1, 2, 3])].pivot_table(index="region", columns="bhk", values="price_lakh", aggfunc="median")

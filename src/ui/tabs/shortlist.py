@@ -4,7 +4,7 @@ import streamlit as st
 
 from src.places import areas as ar
 from src.places import guide as g
-from src.ui.common import amount, in_lakh, plain
+from src.ui.common import amount, in_lakh, on_phone, plain
 
 
 def new_budget_unit():
@@ -32,10 +32,17 @@ def render(d):
     found_areas = ar.for_budget(for_sale, all_areas, budget, None if size == "Any size" else size)
     for bhk_size, lines in found_areas.items():
         st.markdown(f"**{ar.size_name(bhk_size)} homes for {price(budget)}**")
-        st.table(pd.DataFrame([{
+        rows = [{
             "Area": x["area"], "Side of the city": x["zone"], f"Usual {ar.size_name(bhk_size)} price": price(x["usual"]),
             "Buildings near your budget": "; ".join(f"{plain(h.locality)} ({price(h.price_lakh)})" for h in x["homes"].head(3 if budget >= 45 else 5).itertuples()) or "No building price saved yet",
-            "Metro and roads open": ", ".join([p["name"].split(":")[0] for p in g.nearby(x["area"]) if p["status"] in (g.OPEN, g.PART)][:2]) or "None listed"} for x in lines]).set_index("Area"))
+            "Metro and roads open": ", ".join([p["name"].split(":")[0] for p in g.nearby(x["area"]) if p["status"] in (g.OPEN, g.PART)][:2]) or "None listed"} for x in lines]
+        if on_phone():                    # five columns do not fit there, so each area gets its own card
+            for row in rows:
+                area, side, usual, homes, roads = row.values()
+                with st.container(border=True):
+                    st.markdown(f"**{area}** :gray[{side}]  \nUsual price **{usual}**  \n{homes}" + (f"  \n:gray[Open: {roads}]" if roads != "None listed" else ""))
+        else:
+            st.table(pd.DataFrame(rows).set_index("Area"))
     if any(x["enough"] for lines in found_areas.values() for x in lines):
         st.caption("Where the usual price is well below your budget, the budget is more than enough for that area.")
     if not found_areas:

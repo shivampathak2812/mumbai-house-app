@@ -125,6 +125,9 @@ p {{position: relative; margin: .6rem 0 0; font-size: 1.06rem; line-height: 1.5;
 @keyframes back {{0% {{transform: translateX(1920px); opacity: 0;}} 6%, 94% {{opacity: .9;}} 100% {{transform: translateX(1010px); opacity: 0;}}}}
 @media (prefers-reduced-motion: reduce) {{.draw, .bridge, .window, .beacon, .glow, .wave {{animation: none; stroke-dashoffset: 0;}} .car {{display: none;}}}}
 @media (max-width: 900px) {{.city {{opacity: .32;}} .in {{padding: 0 1.1rem;}} h1 {{padding-top: 60px;}}}}
+/* on a phone the city stands below the words, so that both can be seen */
+@media (max-width: 640px) {{.top {{height: 374px;}} .city {{opacity: 1; top: auto; bottom: 30px; height: 236px; -webkit-mask-image: linear-gradient(transparent, #000 42%); mask-image: linear-gradient(transparent, #000 42%);}}
+  h1 {{font-size: clamp(1.45rem, 7vw, 1.8rem);}} p {{font-size: 1rem;}}}}
 """, html=f"""<div class="top dark">{city()}<div class="in"><h1>Mumbai House Price Predictor</h1>
 <p>What a home costs in 2026, building by building, across Mumbai, Thane and Navi Mumbai.</p></div></div>""", js="""
 export default function ({ parentElement, data }) { parentElement.querySelector(".top").classList.toggle("dark", data.dark); }""")
@@ -217,6 +220,10 @@ export default function ({ parentElement, data }) {
   find("high").textContent = data.range.high;
   if (box.dataset.shown === data.price) { price.textContent = data.price; dot.style.left = place; return; }      // same price, nothing to count
   box.dataset.shown = data.price;
+  if (innerWidth <= 760) setTimeout(() => {          // on a phone the answer is below the form, so bring it into view
+    const page = document.querySelector('[data-testid="stMain"]');
+    page?.scrollBy({ top: box.getBoundingClientRect().top - 90, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, 150);
   const figure = data.price.match(/[\\d,.]*\\d/);
   if (!figure || matchMedia("(prefers-reduced-motion: reduce)").matches) { price.textContent = data.price; dot.style.left = place; return; }
   dot.classList.remove("slide");
@@ -251,6 +258,7 @@ _waiting = st.components.v2.component("waiting", html=f"""<div class="box" role=
     f'<line pathLength="1" style="animation-delay:{i * .06:.2f}s" x1="300" y1="{22 + i * 5}" x2="{300 + way * 13 * i}" y2="188"/>' for i in range(1, 10) for way in (-1, 1))}
 <path d="M289 200 L300 8 L311 200" stroke-width="3"/><path d="M172 188 L438 188" stroke-width="3"/></g></svg>
 <div><b>Looking up this building...</b><span>This takes a few seconds.</span><div class="track"><i></i></div></div></div>""", css=f"""
+.box > div {{min-width: 0; flex: 1;}}
 .box {{display: flex; align-items: center; gap: 1.8rem; min-height: 9rem; font-family: var(--st-font);}}
 svg {{height: 8rem; width: auto; flex: none;}}
 svg line {{stroke-dasharray: 1; stroke-dashoffset: 1; animation: cable 2.4s ease-in-out infinite backwards;}}
@@ -261,7 +269,7 @@ span {{color: #C8C5C0; font-size: 1rem; line-height: 1.8;}}
 .track i {{position: absolute; inset: 0; width: 38%; background: {GOLD}; border-radius: 2px; animation: along 1.5s ease-in-out infinite;}}
 @keyframes along {{from {{transform: translateX(-100%);}} to {{transform: translateX(265%);}}}}
 @media (prefers-reduced-motion: reduce) {{svg line {{animation: none; stroke-dashoffset: 0;}} .track i {{animation: none;}}}}
-@media (max-width: 760px) {{svg {{height: 5rem;}} .box {{gap: 1rem;}} b {{font-size: 1.15rem;}}}}""")
+@media (max-width: 760px) {{svg {{height: 4.4rem;}} .box {{gap: 1rem; min-height: 0;}} b {{font-size: 1.15rem;}}}}""")
 
 
 def waiting(place):
@@ -353,6 +361,32 @@ h3 {{font-size: 1.6rem !important; font-weight: 600 !important; letter-spacing: 
 [data-testid="stTable"] th {{color: {c["quiet"]}; font-weight: 600;}}
 [data-testid="stTable"] td {{font-variant-numeric: tabular-nums;}}
 @media (max-width: 760px) {{[data-testid="stMainBlockContainer"] {{padding: 0 1.1rem 3rem;}} [data-testid="stTabs"] [role="tablist"] {{gap: 1.2rem;}} .st-key-answer, .st-key-form {{padding: 1.1rem;}}}}
+
+/* tablet held upright: the form is too narrow beside the answer, so it goes above it */
+@media (max-width: 900px) {{[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-form) {{flex-wrap: wrap;}} [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-form) > [data-testid="stColumn"] {{min-width: 100%;}}}}
+
+/* phone */
+@media (max-width: 640px) {{
+[data-testid="stTabs"] [role="tablist"] {{gap: 1.05rem;}}
+[data-testid="stTab"] p, button[data-baseweb="tab"] p {{font-size: 1rem;}}
+[data-testid="stTabPanel"], [data-baseweb="tab-panel"] {{padding-top: 1.5rem; animation: rise .45s cubic-bezier(.2, .7, .2, 1) backwards;}}
+[data-testid="stMainMenu"], [data-testid="stElementToolbar"] {{display: none;}}
+[data-testid="stTabsScrollRight"] {{background: linear-gradient(to right, transparent, {COAL} 45%) !important;}}
+[data-testid="stTabsScrollRight"] svg, [data-testid="stTabsScrollLeft"] svg {{color: #fff; fill: #fff;}}
+[data-testid="stTabsScrollLeft"] {{background: linear-gradient(to left, transparent, {COAL} 45%) !important;}}
+input, textarea {{font-size: 16px !important;}}      /* with smaller letters an iPhone zooms in when a box is touched */
+h3 {{font-size: 1.4rem !important;}}
+/* short boxes and figures stand two in a row */
+.st-key-form [data-testid="stHorizontalBlock"], [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]):not(:has([data-testid="stHorizontalBlock"])) {{gap: .9rem;}}
+.st-key-form [data-testid="stHorizontalBlock"] > [data-testid="stColumn"], [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]):not(:has([data-testid="stHorizontalBlock"])) > [data-testid="stColumn"] {{min-width: calc(50% - .45rem); flex: 1 1 calc(50% - .45rem);}}
+[data-testid="stMetricValue"] {{font-size: 1.35rem;}}
+[data-testid="stMetricValue"] *, [data-testid="stMetricLabel"] * {{white-space: normal !important; overflow: visible !important;}}
+[data-testid="stTable"] {{font-size: .92rem;}}
+/* while a building is looked up, the message stays in sight at the bottom */
+.st-key-waiting {{position: fixed !important; z-index: 1000; left: .8rem; right: .8rem; bottom: .8rem; width: auto !important; padding: .8rem 1rem; box-shadow: 0 10px 34px rgba(0, 0, 0, .5); animation: rise .4s ease backwards;}}
+}}
+@keyframes rise {{from {{opacity: 0; transform: translateY(14px);}} to {{opacity: 1; transform: none;}}}}
+@media (prefers-reduced-motion: reduce) {{[data-testid="stTabPanel"], [data-baseweb="tab-panel"], .st-key-waiting {{animation: none !important;}}}}
 </style>"""
 
 

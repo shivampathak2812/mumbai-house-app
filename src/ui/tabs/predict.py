@@ -158,7 +158,7 @@ def render(d):
             changed = "asked_for" in st.session_state
             with st.container(key="answer"):
                 st.markdown(f'<div class="price" style="font-size:1.9rem">{"The home has changed" if changed else "Choose a home to see its price"}</div>'
-                            f'<div class="muted" style="margin-top:.4rem">Pick the area, building and BHK on the left, then press Get price{" to see its new price" if changed else ""}.</div>', unsafe_allow_html=True)
+                            f'<div class="muted" style="margin-top:.4rem">Pick the area, building and BHK, then press Get price{" to see its new price" if changed else ""}.</div>', unsafe_allow_html=True)
             if region in all_areas.index:
                 about = all_areas.loc[region]
                 st.markdown(f"**{region} at a glance**")
@@ -175,7 +175,7 @@ def render(d):
         with right.container(border=True):
             st.markdown(f":red-badge[No {bhk} BHK here]")
             st.markdown(f"**{plain(building)} has no {bhk} BHK in any price list we found, so no price is shown.**")
-            st.markdown(f"Homes found here: **{', '.join(f'{x:g}' for x in homes_known)} BHK**. Choose one of these on the left, then press **Get price**.")
+            st.markdown(f"Homes found here: **{', '.join(f'{x:g}' for x in homes_known)} BHK**. Choose one of these, then press **Get price**.")
     else:
         home = pd.DataFrame([{"bhk": bhk, "type": kind, "locality": building, "area": area, "region": region,
                               "status": "Ready to move" if redo else status, "age": age,
