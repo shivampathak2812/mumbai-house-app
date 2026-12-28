@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pandas as pd
 import streamlit as st
 
+from src.paths import ROOT
 from src.places import areas as ar
 from src.places import projects as pj
 from src.pricing import area_model as am
@@ -73,8 +74,9 @@ def _files_seen():
 
 
 def _forget_old_files():
-    """When a data file is replaced while the app runs, read everything again."""
-    now = {f.name: f.stat().st_mtime for f in (ar.FILE, ar.MARKET, fb.WEB_FILE, pj.LIST, pj.NAMES) if f.exists()}
+    """When a data file or the code changes while the app runs, work everything out again. Old results may not fit the new code."""
+    files = [ar.FILE, ar.MARKET, fb.WEB_FILE, pj.LIST, pj.NAMES, *(ROOT / "src").rglob("*.py")]
+    now = {str(f): f.stat().st_mtime for f in files if f.exists()}
     seen = _files_seen()
     if seen and seen != now:
         st.cache_data.clear()

@@ -81,7 +81,7 @@ def render(d):
         done = set(homes_here["Building"].map(live._words)) if len(homes_here) else set()
         others = df[(df["region"] == real_area) & ~df["locality"].str.startswith("Reputed Builder")].groupby("building").agg(name=("locality", "first"), bhk=("bhk", lambda x: ", ".join(f"{v:g}" for v in sorted(set(x)))))
         more = d.names_only[d.names_only["region"] == real_area]
-        others = pd.concat([others, more[["name", "bhk"]]])
+        others = pd.concat([others, more[["name", "bhk"]]], ignore_index=True)
         others = others[~others["name"].map(live._words).duplicated()]
         others = others[~others["name"].map(live._words).isin(done) & others["name"].map(lambda x: live._words(looking) in live._words(x))].sort_values("name")
         if len(others):
