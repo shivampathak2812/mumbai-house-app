@@ -100,5 +100,5 @@ Run them from the main folder, with the environment active.
 ## Good to know
 
 - Prices are mostly asking prices, before taxes. They are estimates, not an offer or financial advice.
-- "Weak match" means one source, or sources that disagree. Check such a price before relying on it.
+- "Only 1 source" and "Sources differ" mean the price is less sure. Check such a price before relying on it.
 - Before publishing the app, read the terms of the property sites its prices come from.

@@ -34,6 +34,11 @@ def amount(x):
     return f"₹{head},{tail}" if head else f"₹{tail}"
 
 
+def match_word(level, read):
+    """How sure a price is, in words a visitor understands. `read` is the number of websites that gave a price."""
+    return {"Good": "Strong match", "Fair": "Fair match"}.get(level, "Only 1 source" if read < 2 else "Sources differ")
+
+
 def rate_note(area):
     """The lines under an area's rate: what property sites ask, what registered deals paid, and new against resale."""
     has = lambda name: area[name] == area[name]

@@ -29,5 +29,5 @@ def summary(found, listed, people, usual=None):
                 if x:
                     rows.append({"Building": name, "Area": region, "BHK": bhk, "Carpet size (sq ft)": size, "Size is": "Estimate" if rough else "From websites",
                                  "Price (₹ lakh)": x["price"], "Low (₹ lakh)": x["low"], "High (₹ lakh)": x["high"], "Rate (₹ per sq ft)": x["rate"],
-                                 "Price from": names[x["lead"]], "Match": x["level"], "Websites that agree": x["sites"]})
+                                 "Price from": names[x["lead"]], "Match": x["level"], "Websites that agree": x["sites"], "Websites read": x["used"]["site"].nunique()})
     return pd.DataFrame(rows).sort_values(["Area", "Building", "BHK"]) if rows else pd.DataFrame()

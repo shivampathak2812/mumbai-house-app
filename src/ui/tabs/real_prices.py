@@ -8,7 +8,7 @@ from src.places import nearby as nb
 from src.pricing import feedback as fb
 from src.pricing import live
 from src.ui import scene
-from src.ui.common import rate_note, rupees, show
+from src.ui.common import match_word, rate_note, rupees, show
 from src.ui.data import area_summary
 
 
@@ -76,8 +76,8 @@ def render(d):
             st.dataframe(pd.DataFrame({
                 "Building": homes_here["Building"], "Type": "Residential", "BHK": homes_here["BHK"].map("{:g}".format), "Carpet (sq ft)": homes_here["Carpet size (sq ft)"].map("{:,.0f}".format),
                 "Price": homes_here["Price (₹ lakh)"].map(rupees), "Likely between": [f"{rupees(a)} and {rupees(b)}" for a, b in zip(homes_here["Low (₹ lakh)"], homes_here["High (₹ lakh)"])],
-                "Rate per sq ft": homes_here["Rate (₹ per sq ft)"].map("₹{:,.0f}".format), "Price from": homes_here["Price from"], "Match": homes_here["Match"]}), hide_index=True, width="stretch")
-            st.caption("Prices are before taxes. Match shows how well the sources agree: Good, Fair or Weak. Check a Weak one before you rely on it.")
+                "Rate per sq ft": homes_here["Rate (₹ per sq ft)"].map("₹{:,.0f}".format), "Price from": homes_here["Price from"], "Match": ["One price list" if source == "2026 price list" else match_word(level, n) for level, n, source in zip(homes_here["Match"], homes_here["Websites read"], homes_here["Price from"])]}), hide_index=True, width="stretch")
+            st.caption("Prices are before taxes. Match shows how well the sources agree. Check a price that says “Only 1 source”, “Sources differ” or “One price list” before you rely on it.")
         done = set(homes_here["Building"].map(live._words)) if len(homes_here) else set()
         others = df[(df["region"] == real_area) & ~df["locality"].str.startswith("Reputed Builder")].groupby("building").agg(name=("locality", "first"), bhk=("bhk", lambda x: ", ".join(f"{v:g}" for v in sorted(set(x)))))
         more = d.names_only[d.names_only["region"] == real_area]

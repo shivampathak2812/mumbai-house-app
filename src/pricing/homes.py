@@ -13,7 +13,7 @@ from src.pricing import summary as sm
 from src.paths import DATA
 
 FILE = DATA / "home_prices.csv"
-RULES = "2"                      # change this when the price rules change, so that everything is worked out again
+RULES = "3"                      # change this when the price rules change, so that everything is worked out again
 COLUMNS = ["stamp", "region", "building", "locality", "bhk", "area", "price_lakh", "rate", "match", "size_is"]
 
 

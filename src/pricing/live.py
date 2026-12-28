@@ -453,7 +453,8 @@ def _estimate(rows, bhk, area, resale, anchor, trust_dates=True):
     floor = 0.05 if sites >= 3 and len(use) >= 4 else 0.10
     low, high = min(low, 1 - floor), max(high, 1 + floor)
     spread = (high - low) / 2
-    level = "Good" if sites >= 3 and len(use) >= 4 and spread <= 0.12 else "Fair" if sites >= 2 and spread <= 0.2 else "Weak"
+    # In tests with hidden prices, 4 websites that agree were as exact with a spread of 0.2 as 3 websites with 0.12
+    level = "Good" if sites >= 3 and len(use) >= 4 and spread <= (0.2 if sites >= 4 else 0.12) else "Fair" if sites >= 2 and spread <= 0.2 else "Weak"
     price = centre * area / 1e5
     return {"price": price, "low": price * low, "high": price * high, "rate": centre, "level": level, "sites": sites, "count": len(use),
             "spread": spread, "used": use.sort_values("w", ascending=False), "dropped": len(rows) - len(use)}

@@ -13,7 +13,7 @@ from src.pricing import feedback as fb
 from src.pricing import live
 from src.pricing import model as m
 from src.ui import photo, scene
-from src.ui.common import STATUS_COLOR, amount, building_table, in_lakh, plain, rate_note, rupees, show, web_table
+from src.ui.common import STATUS_COLOR, amount, building_table, in_lakh, match_word, plain, rate_note, rupees, show, web_table
 
 ANY = "Not listed / not sure"
 TAX_NOTE = "Stamp duty and registration, plus GST if the home is under construction. Parking, club and society charges can also be extra."
@@ -223,12 +223,14 @@ def render(d):
                 if answer:
                     scene.price_figure("Price after redevelopment" if redo and not already_new else "Price of this building", rupees(price), TAX_NOTE,
                                        spread("Likely range"), [size_note])
+                    read = answer["used"]["site"].nunique()
                     colour = {"Good": "green", "Fair": "orange", "Weak": "red"}[answer["level"]]
                     label = {"builder": "Builder's website price", "deal": "From a registered deal", "person": "From a price you added",
-                             "list": "From the 2026 price list"}.get(answer["lead"], f"{answer['level']} match")
-                    st.markdown(f":{colour}-badge[{label}] {answer['count']} price{'s' * (answer['count'] > 1)} from {answer['sites']} source{'s' * (answer['sites'] > 1)}",
+                             "list": "From the 2026 price list"}.get(answer["lead"], match_word(answer["level"], read))
+                    st.markdown(f":{colour}-badge[{label}] {answer['count']} price{'s' * (answer['count'] > 1)} from {read} source{'s' * (read > 1)}"
+                                + (f", {answer['sites']} close to this price" if answer["sites"] < read else ""),
                                 help="The builder's own website leads when it shows a price. Then a price you added, then the 2026 price list, then the middle of all prices found. "
-                                     "For that middle: Good is 3 or more sources that agree, Fair is 2 or more, Weak is one source or a lot of disagreement.")
+                                     "For that middle: a Strong match is 3 or more sources that agree, Fair is 2 or more. With only 1 source, or sources that differ, check the price with the building.")
                 else:
                     title = "Area estimate: this building's own price was not found" if known else "Area estimate, not one building"
                     st.markdown(":orange-badge[Estimate]")
