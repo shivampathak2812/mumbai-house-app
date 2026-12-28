@@ -1,0 +1,18 @@
+[theme]
+base = "dark"
+primaryColor = "#DDB97B"
+backgroundColor = "#0E0F12"
+secondaryBackgroundColor = "#17181C"
+textColor = "#EFEEEC"
+borderColor = "#303138"
+baseRadius = "0.3rem"
+baseFontSize = 16
+showWidgetBorder = true
+dataframeHeaderBackgroundColor = "#17181C"
+font = "'IBM Plex Sans':https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap, 'Segoe UI', sans-serif"
+
+[client]
+toolbarMode = "viewer"
+
+[browser]
+gatherUsageStats = false

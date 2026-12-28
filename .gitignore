@@ -1,0 +1,11 @@
+# secret key: never share or upload it
+.streamlit/secrets.toml
+
+# made by the computer, can always be made again
+.venv/
+__pycache__/
+reports/
+
+# old files kept only as a backup
+_old/
+backup_*/
