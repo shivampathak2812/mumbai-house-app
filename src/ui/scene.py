@@ -302,8 +302,9 @@ def page_css(c):
 ::view-transition-old(root), ::view-transition-new(root) {{animation: none; mix-blend-mode: normal;}}
 ::view-transition-new(root) {{z-index: 1; animation: reveal .8s cubic-bezier(.45, 0, .15, 1) both;}}
 @keyframes reveal {{from {{clip-path: circle(0 at var(--reveal-x) var(--reveal-y));}} to {{clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));}}}}
-.st-key-mode {{position: absolute; z-index: 3; top: 1rem; right: 2.5rem; width: auto !important;}}
+.st-key-mode {{position: absolute; z-index: 3; top: 4rem; right: 2.5rem; width: auto !important;}}      /* below the top bar, where a host puts its own buttons */
 @media (max-width: 1500px) {{.st-key-mode {{right: 4.4rem;}}}}
+@media (max-width: 640px) {{.st-key-mode {{top: 1rem; left: 1rem; right: auto;}}}}
 .st-key-mode label p {{color: #fff !important; font-weight: 500;}}
 .st-key-mode label > div:first-of-type {{background: {GOLD if c["page"] != "#FFFFFF" else "rgba(255, 255, 255, .28)"} !important;}}
 
