@@ -17,36 +17,51 @@ def render(d):
 
     st.subheader("Compare every area")
     c1, c2 = st.columns([3, 2], vertical_alignment="bottom")
-    side = c1.selectbox("Part of the city", ["All of Mumbai and nearby"] + list(dict.fromkeys(all_areas["zone"])), key="side")
+    zones = list(dict.fromkeys(all_areas["zone"]))
+    side = c1.selectbox("Area or part of the city", ["All of Mumbai and nearby"] + zones + [a for a in all_areas.index if a not in zones], key="side")
+    one = side if side in all_areas.index and side not in zones else None      # one area was chosen, so show it next to areas like it
     look = c2.segmented_control("Property", ["Residential", "Commercial"], default="Residential", key="explore_use") or "Residential"
-    chosen_areas = all_areas if side.startswith("All") else all_areas[all_areas["zone"] == side]
+    chosen_areas = all_areas if side.startswith("All") else all_areas[all_areas["zone"] == (all_areas["zone"][one] if one else side)]
     column, unit = ("rate", "per sq ft") if look == "Residential" else ("rent", "per sq ft a month")
     known_areas = chosen_areas[chosen_areas[column].notna()]
-    if known_areas.empty:
-        st.info("No office rent is saved for this part of the city yet.", icon=":material/info:")
+    if known_areas.empty or (one and one not in known_areas.index):
+        st.info(f"No {'home rate' if look == 'Residential' else 'office rent'} is saved for {one or 'this part of the city'} yet.", icon=":material/info:")
     else:
         a, b, c = st.columns(3)
         top_one, low_one = known_areas[column].idxmax(), known_areas[column].idxmin()
-        a.metric("Costliest", top_one, f"{amount(known_areas[column].max())} {unit}", delta_color="off", delta_arrow="off", border=True)
-        b.metric("Cheapest", low_one, f"{amount(known_areas[column].min())} {unit}", delta_color="off", delta_arrow="off", border=True)
-        c.metric("Middle of these areas", amount(known_areas[column].median()), unit, delta_color="off", delta_arrow="off", border=True)
+        if one:
+            place = int((known_areas[column] > known_areas[column][one]).sum()) + 1
+            a.metric(one, amount(known_areas[column][one]), unit, delta_color="off", delta_arrow="off", border=True)
+            b.metric(f"Place in {all_areas['zone'][one]}", f"{place} of {len(known_areas)}", "1 is the costliest", delta_color="off", delta_arrow="off", border=True)
+        else:
+            a.metric("Costliest", top_one, f"{amount(known_areas[column].max())} {unit}", delta_color="off", delta_arrow="off", border=True)
+            b.metric("Cheapest", low_one, f"{amount(known_areas[column].min())} {unit}", delta_color="off", delta_arrow="off", border=True)
+        c.metric(f"Middle of {all_areas['zone'][one]}" if one else "Middle of these areas", amount(known_areas[column].median()), unit, delta_color="off", delta_arrow="off", border=True)
 
         left, right = st.columns(2, gap="large")
         with left:
             st.markdown(f"**{'Home rate' if look == 'Residential' else 'Office rent'} {unit}**")
-            view = st.segmented_control("Show", ["Costliest", "Cheapest"], default="Costliest", label_visibility="collapsed") or "Costliest"
-            top = known_areas.sort_values(column, ascending=view == "Costliest")      # Plotly draws the last row at the top
-            fig = go.Figure(go.Bar(y=top.index, x=top[column], orientation="h", marker=dict(color=MAIN if look == "Residential" else ACCENT, cornerradius=3), text=top[column].map(amount),
+            if one:
+                ranked = all_areas[all_areas[column].notna()].sort_values(column)
+                at = ranked.index.get_loc(one)
+                start = max(0, min(at - 7, len(ranked) - 15))
+                top = ranked.iloc[start:start + 15]                                   # the areas just above and just below it
+            else:
+                view = st.segmented_control("Show", ["Costliest", "Cheapest"], default="Costliest", label_visibility="collapsed") or "Costliest"
+                top = known_areas.sort_values(column, ascending=view == "Costliest")      # Plotly draws the last row at the top
+            plain_color, marked = (MAIN, ACCENT) if look == "Residential" else (ACCENT, MAIN)
+            fig = go.Figure(go.Bar(y=top.index, x=top[column], orientation="h", marker=dict(color=[marked if x == one else plain_color for x in top.index], cornerradius=3), text=top[column].map(amount),
                                    textposition="outside", cliponaxis=False, hovertemplate="%{y}<br>₹%{x:,.0f} " + unit + "<extra></extra>"))
             fig.update_xaxes(visible=False, range=[0, top[column].max() * 1.18])
             fig.update_layout(bargap=0.35)
             with st.container(height=540 if len(top) > 16 else "content", border=False):
                 show(fig, 90 + 29 * len(top), key="regions")
-            st.caption(f"All {len(top)} areas with a rate are here." + (" Scroll inside the chart to see more." if len(top) > 16 else ""))
+            st.caption(f"{one} is marked, next to the areas priced closest to it." if one else f"All {len(top)} areas with a rate are here." + (" Scroll inside the chart to see more." if len(top) > 16 else ""))
         with right:
             st.markdown("**Compare areas side by side**")
-            start = [x for x in ["Matunga", "Mahim", "Colaba"] if x in known_areas.index] or list(known_areas.nlargest(3, column).index)
-            picked = st.multiselect("Compare areas", sorted(known_areas.index), default=start, max_selections=4, label_visibility="collapsed", key=f"side_by_side_{side}_{look}")
+            close = known_areas[known_areas.index != one]
+            start = [one, *(close[column] - known_areas[column][one]).abs().nsmallest(2).index] if one else [x for x in ["Matunga", "Mahim", "Colaba"] if x in known_areas.index] or list(known_areas.nlargest(3, column).index)
+            picked = st.multiselect("Compare areas", sorted(all_areas.index[all_areas[column].notna()]), default=start, max_selections=4, label_visibility="collapsed", key=f"side_by_side_{side}_{look}")
             if picked:
                 usual = now[now["bhk"].isin([1, 2, 3])].pivot_table(index="region", columns="bhk", values="price_lakh", aggfunc="median")
                 facts_of = {}

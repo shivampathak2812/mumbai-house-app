@@ -73,6 +73,13 @@ class Photos(unittest.TestCase):
                                "images": [{"url": "https://r.com/Runwal Gardens Phase I.jpg?width=900&height=600", "description": "A tower"}]}]}
         self.assertEqual(photos.choose(answer, "Runwal Gardens", "Dombivali")[0][0], "https://r.com/Runwal%20Gardens%20Phase%20I.jpg?width=900&height=600")
 
+    def test_a_list_of_homes_is_not_one_home(self):
+        page = {"title": "KDC Central Heights in Mumbra", "url": "https://example.com/projects/kdc-central-heights",
+                "text": "Configurations 1 BHK, 2 BHK Carpet Area 400 - 550 Sq.ft INR 45.0 Lacs Onwards"}
+        rows, _ = live.read_page(page, "KDC Central Heights", "Mumbra")
+        self.assertEqual({(r["bhk"], r["area"]) for r in rows if r["kind"] == "size"}, {(1.0, 400.0), (2.0, 550.0)})
+        self.assertFalse([r for r in rows if r["kind"] == "price" and r["bhk"] == 2.0])
+
     def test_a_short_name_is_not_a_longer_one(self):
         self.assertTrue(live.names_it("Accord", "Andheri West", "Accord CHS Andheri West, Mumbai"))
         for other in ("Accord Bindra One Andheri East", "Unique Accord Mira Road", "Flats by Accord in Mumbai"):

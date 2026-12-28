@@ -133,6 +133,7 @@ PRICE = re.compile(rf"(?:₹|rs\.?|inr)?\s*{NUM}\s*{UNIT[:-2]}?(?:{DASH}(?:₹|r
 SIZE = re.compile(rf"{NUM}(?:\s*(?:sq\.?\s*ft\.?|sqft)?{DASH}{NUM})?\s*(?:sq\.?\s*(?:ft|feet)|sqft|square feet|ft²)", re.I)
 RATE = re.compile(rf"{NUM}\s*(k|l)?\s*(?:/|per)\s*sq", re.I)
 BHK = re.compile(r"(\d(?:\.5)?)\s*bhk", re.I)
+BHK_LIST = re.compile(r"\d(?:\.5)?\s*(?:bhk)?\s*(?:(?:,|&|/|-|–|\band\b|\bto\b)\s*\d(?:\.5)?\s*(?:bhk)?\s*)+", re.I)      # "2 & 3 BHK" or "1 BHK, 2 BHK": no single home
 OTHERS = re.compile(r"similar (?:propert|project|commercial)|comparable project|compare similar|kms? away|popular localit|nearby (?:propert|project)|other projects", re.I)
 MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 
@@ -204,8 +205,9 @@ def read_page(page, building, region, today=None):
     sizes = [s for s in sizes if 150 <= s[2] <= 12000 and (s[3] is None or s[2] < s[3] <= 12000)]
     rates = [(f.start(), _n(f[1]) * {"k": 1e3, "l": 1e5}.get((f[2] or "").lower(), 1)) for f in RATE.finditer(text)]
     rates = [r for r in rates if 2000 <= r[1] <= 300000]
-    rooms = [(f.start(), f.end(), float(f[1])) for f in BHK.finditer(text)
-             if not re.search(r"\d\s*(?:&|,|/|-|–|and|to)\s*$", text[max(0, f.start() - 6):f.start()], re.I)]      # "2 & 3 BHK" names no single home
+    lists = [f.span() for f in BHK_LIST.finditer(text) if "bhk" in f[0].lower()]
+    rooms = [(f.start(), f.end(), float(f[1])) for f in BHK.finditer(text) if not any(a <= f.start() < b for a, b in lists)
+             and not re.search(r"\d\s*(?:&|,|/|-|–|and|to)\s*$", text[max(0, f.start() - 6):f.start()], re.I)]
     prices = []
     for f in PRICE.finditer(text):
         after = text[f.end():f.end() + 14].lower()
@@ -290,7 +292,7 @@ def read_page(page, building, region, today=None):
 
 def _plain_sizes(text):
     """(BHK, size) pairs like "3 BHK: 760 sqft, 780 sqft" and "2, 3 BHK Apartment 560 - 780 Sq.ft" (smallest and largest home)."""
-    found, homes = set(), [f for f in re.finditer(r"((?:\d\s*(?:,|&|and|/|-|–|to)\s*)*)(\d)\s*bhk", text, re.I)]
+    found, homes = set(), [f for f in re.finditer(r"((?:\d\s*(?:bhk\s*)?(?:,|&|and|/|-|–|to)\s*)*)(\d)\s*bhk", text, re.I)]
     for this, following in zip(homes, homes[1:] + [None]):
         part = text[this.end():min(this.end() + 90, following.start() if following else len(text))]
         if re.search(r"₹|\brs\b|rent", part, re.I):
@@ -306,7 +308,7 @@ def _plain_sizes(text):
 
 
 def homes_here(found, sure, old):
-    """Which BHK does this building have, and how many sources were read?
+    """Which BHK does this building have, how many sources were read, and which BHK does only one website name?
 
     `sure` holds (bhk values, source) from checked lists. `old` is the undated listings file, used only when little else is known.
     A BHK that a single website names, while 4 or more sources were read, is a mistake on that website."""
@@ -327,7 +329,12 @@ def homes_here(found, sure, old):
     homes = checked | often | {bhk for bhk, by in named.items() if len(by) >= 2 or len(sites) < 4}
     if len(sites) < 2:
         homes |= {float(v) for v in old}
-    return sorted(homes), len(sites)
+    unsure = []
+    for bhk in sorted(set(named) - homes):       # believable only when its size is a normal one for that many rooms
+        low, high = USUAL_SIZE.get(int(bhk), (0, 0))
+        if found.loc[found["bhk"] == bhk, "area"].between(low, high).any():
+            unsure.append(bhk)
+    return sorted(homes), len(sites), unsure
 
 
 def suggestions(pages, building):

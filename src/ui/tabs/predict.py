@@ -59,8 +59,8 @@ def render(d):
         building = st.selectbox("Building or project", [ANY] + sorted(named.values()),
                                 accept_new_options=True, key=f"building_{chosen_area}",
                                 help="Choose it, or type any building name and press Enter. The app then works out its price.") or ANY
-        if building != ANY and pj.squash(building) not in named:      # only the first part of a name was typed
-            same = [name for name in named.values() if live._words(name).startswith(live._words(building) + " ")]
+        if building != ANY and pj.squash(building) not in named:      # only a part of a name was typed
+            same = [name for name in named.values() if f" {live._words(building)} " in f" {live._words(name)} "]
             if len(same) == 1:
                 building = same[0]
                 st.caption(f"Showing **{plain(building)}**, the only building in the list with that name.")
@@ -98,14 +98,16 @@ def render(d):
             if found is None:                 # no search possible now: older prices are better than none
                 found = live.saved(building, region, days=365)
                 trouble = "" if found is not None and len(found) else trouble
-        homes_known, sites = [], 0
+        homes_known, sites, unsure = [], 0, []
         if known:
             same_name = building_now[(building_now["region"] == region) & (building_now["name"].map(pj.squash) == pj.squash(building))]
-            homes_known, sites = live.homes_here(
+            homes_known, sites, unsure = live.homes_here(
                 found, [(web.loc[web["building"] == building_key, "bhk"], "homebazaar.com"), (bd._pick(bd.load(), building, region)["bhk"], "builder"),
                 (real.loc[real["building"] == building_key, "bhk"], "person"),
                         ([x for text in same_name["bhk"] for x in text.split(", ") if x], "project list")], here.loc[here["building"] == building_key, "bhk"])
-        no_such_home = sites >= 2 and len(homes_known) > 0 and bhk not in homes_known      # 2 or more sources name its homes, and none has this BHK
+        no_such_home = sites >= 2 and len(homes_known) > 0 and bhk not in [*homes_known, *unsure]      # 2 or more sources name its homes, and none has this BHK
+        if bhk in unsure:
+            st.caption(f"Only one website lists a {bhk} BHK in this building. Check with the building before you rely on its price.")
         sizes, rough = live.carpet_sizes(found, web, building_key, bhk) if known else ([], True)
 
         match = here[here["bhk"] == bhk]
